@@ -1,0 +1,324 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#071d13">
+<title>Groot AI</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#071d13;
+ color:#f5f4e9;
+ font-family:Arial,sans-serif;
+}
+header{
+ text-align:center;
+ padding:35px 15px 20px;
+}
+.logo{font-size:48px;font-weight:bold;color:#a0d878}
+header p{color:#a8c0a9}
+main{padding:15px;max-width:600px;margin:auto}
+.groot{
+ text-align:center;
+ font-size:85px;
+ margin:15px;
+}
+.card{
+ background:#103222;
+ border:1px solid #28523a;
+ border-radius:20px;
+ padding:18px;
+ margin-bottom:15px;
+}
+button{
+ background:#91ce69;
+ color:#092014;
+ border:0;
+ padding:15px;
+ border-radius:14px;
+ font-size:16px;
+ font-weight:bold;
+ cursor:pointer;
+}
+.wide{width:100%}
+.voice{
+ width:100px;height:100px;border-radius:50%;
+ font-size:38px;display:block;margin:15px auto;
+}
+.status{text-align:center;color:#a5ce8c}
+input{
+ width:100%;padding:15px;border-radius:12px;
+ border:1px solid #42644a;background:#071d13;
+ color:white;font-size:16px;
+}
+.row{display:flex;gap:10px;margin-top:10px}
+.row button{flex:1}
+.apps{
+ display:grid;grid-template-columns:1fr 1fr;gap:12px
+}
+.app{
+ background:#173c29;color:white;
+ border:1px solid #315a3d;
+ padding:18px 8px;border-radius:14px;
+ text-align:center;text-decoration:none;
+}
+#messages{
+ max-height:260px;overflow:auto;
+ display:flex;flex-direction:column;gap:10px;
+}
+.msg{
+ padding:12px;border-radius:12px;
+ background:#204631;line-height:1.5;
+}
+.user{background:#426c40;align-self:flex-end}
+nav{
+ position:fixed;bottom:0;left:0;right:0;
+ background:#04140d;display:flex;
+ justify-content:space-around;padding:14px;
+}
+nav a{color:#b3d2a9;text-decoration:none;font-size:13px}
+footer{height:75px}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="logo">🌱 GROOT</div>
+ <h3>Your Personal AI</h3>
+ <p>Your friendly little voice assistant</p>
+</header>
+
+<main>
+
+<section class="card" id="home">
+ <div class="groot">🌳</div>
+ <h2 style="text-align:center">Hello! I'm Groot.</h2>
+ <p class="status" id="status">Ready to help you!</p>
+ <button class="voice" onclick="startVoice()">🎙️</button>
+ <p class="status">Tap the microphone to talk</p>
+ <button class="wide" onclick="enableWake()">Enable Hey Groot</button>
+ <p class="status" id="wakeStatus">Wake word is off</p>
+</section>
+
+<section class="card" id="chat">
+ <h3>💬 Chat with Groot</h3>
+ <div id="messages">
+  <div class="msg">Hello! I'm Groot. How can I help you today? 🌱</div>
+ </div>
+ <div class="row">
+  <input id="question" placeholder="Ask Groot anything..."
+  onkeydown="if(event.key==='Enter')sendMessage()">
+  <button onclick="sendMessage()">Send</button>
+ </div>
+</section>
+
+<section class="card">
+ <h3>🚀 Quick actions</h3>
+ <div class="apps">
+  <a class="app" href="https://www.youtube.com/">▶️<br>YouTube</a>
+  <a class="app" href="https://www.instagram.com/">📸<br>Instagram</a>
+  <a class="app" href="https://www.whatsapp.com/">💬<br>WhatsApp</a>
+  <a class="app" href="https://www.google.com/">🔎<br>Google</a>
+ </div>
+</section>
+
+<section class="card" id="tasks">
+ <h3>📋 My To-do List</h3>
+ <div class="row">
+  <input id="taskInput" placeholder="Add a task">
+  <button onclick="addTask()">Add</button>
+ </div>
+ <ul id="taskList"></ul>
+</section>
+
+<section class="card">
+ <h3>⚙️ Groot Settings</h3>
+ <label>Assistant language</label>
+ <select id="language" style="width:100%;padding:12px;margin-top:10px">
+  <option value="en-IN">English</option>
+  <option value="ta-IN">தமிழ் (Tamil)</option>
+ </select>
+ <br><br>
+ <button class="wide" onclick="stopVoice()">Stop listening</button>
+</section>
+
+<footer></footer>
+</main>
+
+<nav>
+ <a href="#home">🏠<br>Home</a>
+ <a href="#chat">💬<br>Chat</a>
+ <a href="#tasks">☑️<br>Tasks</a>
+ <a href="#home">🌱<br>Profile</a>
+</nav>
+
+<script>
+let recognition;
+let wakeEnabled=false;
+let listening=false;
+
+const SpeechAPI =
+ window.SpeechRecognition || window.webkitSpeechRecognition;
+
+function speak(text){
+ if(!('speechSynthesis' in window))return;
+ speechSynthesis.cancel();
+ let msg=new SpeechSynthesisUtterance(text);
+ msg.lang=document.getElementById('language').value;
+ speechSynthesis.speak(msg);
+}
+
+function createRecognition(){
+ if(!SpeechAPI){
+  alert("Speech recognition is not supported in this browser.");
+  return null;
+ }
+ let r=new SpeechAPI();
+ r.lang=document.getElementById('language').value;
+ r.continuous=true;
+ r.interimResults=false;
+ r.onresult=function(e){
+  let text=e.results[e.results.length-1][0].transcript;
+  if(wakeEnabled){
+   if(text.toLowerCase().includes("hey groot")){
+    let command=text.toLowerCase().replace("hey groot","").trim();
+    document.getElementById("status").innerText="Groot heard you!";
+    if(command)handleCommand(command);
+    else speak("Yes! How can I help?");
+   }
+  }else{
+   handleCommand(text);
+  }
+ };
+ r.onerror=function(){
+  document.getElementById("status").innerText="Listening stopped. Tap the microphone again.";
+ };
+ r.onend=function(){
+  listening=false;
+  if(wakeEnabled){
+   setTimeout(startWakeListening,1000);
+  }
+ };
+ return r;
+}
+
+function startVoice(){
+ wakeEnabled=false;
+ stopRecognition();
+ recognition=createRecognition();
+ if(!recognition)return;
+ recognition.start();
+ listening=true;
+ document.getElementById("status").innerText="Listening...";
+}
+
+function enableWake(){
+ if(!SpeechAPI){
+  alert("Please use Chrome on Android for speech recognition.");
+  return;
+ }
+ wakeEnabled=true;
+ document.getElementById("wakeStatus").innerText=
+ "Hey Groot mode enabled while this page is active.";
+ startWakeListening();
+}
+
+function startWakeListening(){
+ if(!wakeEnabled || listening)return;
+ recognition=createRecognition();
+ if(!recognition)return;
+ try{
+  recognition.start();
+  listening=true;
+  document.getElementById("status").innerText="Listening for Hey Groot...";
+ }catch(e){}
+}
+
+function stopRecognition(){
+ if(recognition){
+  try{recognition.stop()}catch(e){}
+ }
+ listening=false;
+}
+
+function stopVoice(){
+ wakeEnabled=false;
+ stopRecognition();
+ speechSynthesis.cancel();
+ document.getElementById("status").innerText="Listening stopped";
+ document.getElementById("wakeStatus").innerText="Wake word is off";
+}
+
+function addMessage(text,type){
+ let div=document.createElement("div");
+ div.className="msg "+(type==="user"?"user":"");
+ div.textContent=text;
+ document.getElementById("messages").appendChild(div);
+ document.getElementById("messages").scrollTop=99999;
+}
+
+function handleCommand(text){
+ addMessage(text,"user");
+ let command=text.toLowerCase();
+ let answer="I can help with that! AI connection will be added in the next development step.";
+
+ if(command.includes("hello") || command.includes("hi")){
+  answer="Hello! I'm Groot. How are you today?";
+ }
+ else if(command.includes("youtube")){
+  answer="Opening YouTube!";
+  window.open("https://www.youtube.com/","_blank");
+ }
+ else if(command.includes("instagram")){
+  answer="Opening Instagram!";
+  window.open("https://www.instagram.com/","_blank");
+ }
+ else if(command.includes("whatsapp")){
+  answer="Opening WhatsApp!";
+  window.open("https://www.whatsapp.com/","_blank");
+ }
+ else if(command.includes("google") || command.includes("search")){
+  answer="Opening Google search!";
+  window.open("https://www.google.com/","_blank");
+ }
+ else if(command.includes("time")){
+  answer="The time is "+new Date().toLocaleTimeString();
+ }
+ else if(command.includes("date")){
+  answer="Today is "+new Date().toLocaleDateString();
+ }
+ else if(command.includes("stop")){
+  stopVoice();
+  answer="Okay! Voice listening stopped.";
+ }
+
+ addMessage(answer,"bot");
+ speak(answer);
+ document.getElementById("status").innerText="Ready to help!";
+}
+
+function sendMessage(){
+ let input=document.getElementById("question");
+ let text=input.value.trim();
+ if(!text)return;
+ input.value="";
+ handleCommand(text);
+}
+
+function addTask(){
+ let input=document.getElementById("taskInput");
+ if(!input.value.trim())return;
+ let li=document.createElement("li");
+ li.textContent=input.value;
+ li.style.padding="10px";
+ document.getElementById("taskList").appendChild(li);
+ input.value="";
+}
+</script>
+</body>
+</html>
