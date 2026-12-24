@@ -27,6 +27,26 @@ main{padding:15px;max-width:600px;margin:auto}
  font-size:85px;
  margin:15px;
 }
+ 
+.groot-character {
+  text-align: center;
+  padding: 25px;
+}
+
+.groot-character img {
+  width: 220px;
+  max-width: 80%;
+  height: auto;
+  object-fit: contain;
+  border-radius: 20px;
+  animation: grootFloat 3s ease-in-out infinite;
+}
+
+@keyframes grootFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
 .card{
  background:#103222;
  border:1px solid #28523a;
@@ -96,7 +116,13 @@ footer{height:75px}
 <main>
 
 <section class="card" id="home">
- <div class="groot">🌳</div>
+ <
+<div class="groot-character">
+  <img src="groot.jpg" alt="Baby Groot AI Assistant">
+  <h2>Hello! I'm Groot.</h2>
+  <p>Your friendly little AI assistant</p>
+</div>
+
  <h2 style="text-align:center">Hello! I'm Groot.</h2>
  <p class="status" id="status">Ready to help you!</p>
  <button class="voice" onclick="startVoice()">🎙️</button>
